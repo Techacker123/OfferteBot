@@ -1,0 +1,31 @@
+name: Cerca offerte
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      azione:
+        description: "normale, test oppure chat-id"
+        default: "normale"
+permissions:
+  contents: write
+concurrency:
+  group: offertebot
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Esegui il bot
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          AZIONE: ${{ github.event.inputs.azione }}
+        run: python3 bot.py "${AZIONE:-normale}"
+      - name: Salva lo storico
+        run: |
+          git config user.name "offertebot"
+          git config user.email "offertebot@users.noreply.github.com"
+          git add history.json || true
+          git diff --cached --quiet || (git commit -m "aggiorna storico" && git push)
